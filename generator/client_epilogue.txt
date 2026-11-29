@@ -21,9 +21,12 @@ func (client *%[5]s) wrapSystemError(err error) error {
 	return fmt.Errorf("%%w %%s (cause: %%w)", ErrClientFailure, client.operationID(), err)
 }
 
-func (client *%[5]s) checkAPIResponse(httpResponse *http.Response) error {
-	if httpResponse.StatusCode != http.StatusOK {
-		return fmt.Errorf("%%w %%s (status: %%s)", ErrAPIFailure, client.operationID(), httpResponse.Status)
+func (client *%[5]s) checkAPIResponse(httpResponse *http.Response, apiResponse any, retry bool) (bool, error) {
+	if 200 <= httpResponse.StatusCode && httpResponse.StatusCode < 300 {
+		return false, nil
 	}
-	return nil
+	if !retry || client.retryHandler == nil || !client.retryHandler(httpResponse, apiResponse) {
+		return false, fmt.Errorf("%%w %%s (status: %%s)", ErrAPIFailure, client.operationID(), httpResponse.Status)
+	}
+	return true, nil
 }

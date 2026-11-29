@@ -1,13 +1,20 @@
 // See [%[3]s.%[9]s]
 func (client *%[5]s) %[10]s {
-	response, err := client.apiClient.%[11]s
-	if err != nil {
-		return nil, client.wrapSystemError(err)
+	retry := true
+	for {
+		response, err := client.apiClient.%[11]s
+		if err != nil {
+			return nil, client.wrapSystemError(err)
+		}
+		retry, err = client.checkAPIResponse(response.HTTPResponse, response, retry)
+		if retry {
+			retry = false
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		return response, err
 	}
-	err = client.checkAPIResponse(response.HTTPResponse)
-	if err != nil {
-		return nil, err
-	}
-	return response, err
 }
 

@@ -27,6 +27,7 @@ type %[5]s struct {
 	httpClient *http.Client
 	logger     *slog.Logger
 	requestEditors []%[3]s.RequestEditorFn
+	retryHandler func(*http.Response, any) bool
 }
 
 // ClientOption interface is used to set %[5]s options during %[5]s creation.
@@ -56,6 +57,14 @@ func WithHttpClient(httpClient *http.Client) ClientOptionFunc {
 func WithLogger(logger *slog.Logger) ClientOptionFunc {
 	return func(client *%[5]s) {
 		client.logger = logger
+	}
+}
+
+// WithRetryHandler sets the retry handler to invoke in case of an API error
+// (e.g. to refresh login).
+func WithRetryHandler(retryHandler func(*http.Response, any) bool) ClientOptionFunc {
+	return func(client *Client) {
+		client.retryHandler = retryHandler
 	}
 }
 

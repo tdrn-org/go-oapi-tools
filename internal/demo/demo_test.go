@@ -7,6 +7,8 @@
 package demo_test
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"testing"
 
@@ -14,11 +16,17 @@ import (
 	"github.com/tdrn-org/go-oapi-tools/internal/demo"
 )
 
-func TestMock(t *testing.T) {
+func TestClientAndMock(t *testing.T) {
 	server := demo.StartMockServer()
 	defer server.Stop(t.Context())
 
-	client, err := demo.NewClient(server.APIURL())
+	clientHandler := &clientHandler{}
+	client, err := demo.NewClient(
+		server.APIURL(),
+		demo.WithHttpClient(http.DefaultClient),
+		demo.WithLogger(slog.Default()),
+		demo.WithRetryHandler(clientHandler.Retry),
+		demo.WithRequestEditors(clientHandler.RequestEditor))
 	require.NoError(t, err)
 
 	// Initial call (success)
@@ -29,14 +37,32 @@ func TestMock(t *testing.T) {
 	require.NotNil(t, response.JSON200)
 	require.Equal(t, []string{"user1", "user2"}, *response.JSON200)
 
-	// Follow-up calls (failure)
+	// Follow-up calls (ErrAPIFailure)
 	response, err = client.GetUsers(t.Context())
 	require.ErrorIs(t, err, demo.ErrAPIFailure)
 	require.Nil(t, response)
 
-	// Call to stopped server (failure)
+	// Call to stopped server (ErrClientFailure)
 	server.Stop(t.Context())
 	response, err = client.GetUsers(t.Context())
 	require.ErrorIs(t, err, demo.ErrClientFailure)
 	require.Nil(t, response)
+
+	require.Equal(t, 1, clientHandler.Retries)
+	require.Equal(t, 3, clientHandler.Requests)
+}
+
+type clientHandler struct {
+	Retries  int
+	Requests int
+}
+
+func (h *clientHandler) Retry(httpResponse *http.Response, apiResponse any) bool {
+	h.Retries++
+	return false
+}
+
+func (h *clientHandler) RequestEditor(ctx context.Context, req *http.Request) error {
+	h.Requests++
+	return nil
 }

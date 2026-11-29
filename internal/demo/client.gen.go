@@ -27,6 +27,7 @@ type Client struct {
 	httpClient     *http.Client
 	logger         *slog.Logger
 	requestEditors []api.RequestEditorFn
+	retryHandler   func(*http.Response, any) bool
 }
 
 // ClientOption interface is used to set Client options during Client creation.
@@ -56,6 +57,14 @@ func WithHttpClient(httpClient *http.Client) ClientOptionFunc {
 func WithLogger(logger *slog.Logger) ClientOptionFunc {
 	return func(client *Client) {
 		client.logger = logger
+	}
+}
+
+// WithRetryHandler sets the retry handler to invoke in case of an API error
+// (e.g. to refresh login).
+func WithRetryHandler(retryHandler func(*http.Response, any) bool) ClientOptionFunc {
+	return func(client *Client) {
+		client.retryHandler = retryHandler
 	}
 }
 
@@ -90,15 +99,22 @@ func newClient(apiURL *url.URL, options ...ClientOption) (*Client, error) {
 
 // See [api.GetUsersWithResponse]
 func (client *Client) GetUsers(ctx context.Context, reqEditors ...api.RequestEditorFn) (*api.GetUsersResponse, error) {
-	response, err := client.apiClient.GetUsersWithResponse(ctx, reqEditors...)
-	if err != nil {
-		return nil, client.wrapSystemError(err)
+	retry := true
+	for {
+		response, err := client.apiClient.GetUsersWithResponse(ctx, reqEditors...)
+		if err != nil {
+			return nil, client.wrapSystemError(err)
+		}
+		retry, err = client.checkAPIResponse(response.HTTPResponse, response, retry)
+		if retry {
+			retry = false
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		return response, err
 	}
-	err = client.checkAPIResponse(response.HTTPResponse)
-	if err != nil {
-		return nil, err
-	}
-	return response, err
 }
 
 func (client *Client) prepareRequest() api.RequestEditorFn {
@@ -124,9 +140,12 @@ func (client *Client) wrapSystemError(err error) error {
 	return fmt.Errorf("%w %s (cause: %w)", ErrClientFailure, client.operationID(), err)
 }
 
-func (client *Client) checkAPIResponse(httpResponse *http.Response) error {
-	if httpResponse.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w %s (status: %s)", ErrAPIFailure, client.operationID(), httpResponse.Status)
+func (client *Client) checkAPIResponse(httpResponse *http.Response, apiResponse any, retry bool) (bool, error) {
+	if 200 <= httpResponse.StatusCode && httpResponse.StatusCode < 300 {
+		return false, nil
 	}
-	return nil
+	if !retry || client.retryHandler == nil || !client.retryHandler(httpResponse, apiResponse) {
+		return false, fmt.Errorf("%w %s (status: %s)", ErrAPIFailure, client.operationID(), httpResponse.Status)
+	}
+	return true, nil
 }
