@@ -33,9 +33,9 @@ func startMockServer(mockHandler any, baseURL string, baseRouter api.ServeMux, m
 	if err != nil {
 		panic(err)
 	}
-	address := httpListener.Addr().String()
-	apiURL, err := url.Parse(fmt.Sprintf("http://%s", address))
-	logger := slog.Default().With(slog.String("server", address))
+	apiURLString := fmt.Sprintf("http://%s", httpListener.Addr().String())
+	apiURL, err := url.Parse(apiURLString)
+	logger := slog.Default().With(slog.String("server", apiURLString))
 	if err != nil {
 		panic(err)
 	}
