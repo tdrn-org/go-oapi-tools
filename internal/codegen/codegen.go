@@ -160,6 +160,19 @@ func FormatAndUpdate(file, code string) (bool, error) {
 	return files.Update(file, formatted)
 }
 
+func Imports(imports []string) string {
+	buffer := &strings.Builder{}
+	for _, i := range imports {
+		if buffer.Len() > 0 {
+			buffer.WriteString("\n\t")
+		}
+		buffer.WriteRune('"')
+		buffer.WriteString(i)
+		buffer.WriteRune('"')
+	}
+	return buffer.String()
+}
+
 func FuncSignature(pkg *PkgInfo, name string, signature *types.Signature) fmt.Stringer {
 	return stringerFunc(func() string {
 		buffer := &strings.Builder{}

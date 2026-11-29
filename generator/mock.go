@@ -17,12 +17,14 @@ import (
 )
 
 func RunMockConfig(config *MockConfig) (bool, error) {
-	return GenerateServiceMock(config.BasePkg, config.ServiceType, config.MockType, config.MockFile)
+	return GenerateServiceMock(config.BasePkg, config.ServiceType, config.MockType, config.MockFile, config.ExtraImports)
 }
 
-func GenerateServiceMock(basePkg, clientType, mockType, mockFile string) (bool, error) {
+func GenerateServiceMock(basePkg, clientType, mockType, mockFile string, extraImports []string) (bool, error) {
 	slog.Info("generating service mock...", slog.Any("basePkg", basePkg), slog.String("clientType", clientType), slog.String("mockType", mockType))
-	code, err := codegen.Generate(basePkg, clientType, mockType, &mockGenerator{})
+	code, err := codegen.Generate(basePkg, clientType, mockType, &mockGenerator{
+		extraImports: extraImports,
+	})
 	if err != nil {
 		return false, err
 	}
@@ -30,12 +32,14 @@ func GenerateServiceMock(basePkg, clientType, mockType, mockFile string) (bool, 
 }
 
 type mockGenerator struct {
+	extraImports []string
 }
 
 //go:embed mock_preamble.txt
 var mockPreamble string
 
 func (g *mockGenerator) Preamble(out *strings.Builder, ctx *codegen.GeneratorContext) error {
+	extraImports := codegen.Imports(g.extraImports)
 	_, err := fmt.Fprintf(out, mockPreamble,
 		ctx.SrcTypeInfo.Name,
 		ctx.SrcTypeInfo.FullName,
@@ -44,7 +48,8 @@ func (g *mockGenerator) Preamble(out *strings.Builder, ctx *codegen.GeneratorCon
 		ctx.DstTypeInfo.Name,
 		ctx.DstTypeInfo.FullName,
 		ctx.DstTypeInfo.PkgName,
-		ctx.DstTypeInfo.PkgPath)
+		ctx.DstTypeInfo.PkgPath,
+		extraImports)
 	return err
 }
 

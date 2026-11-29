@@ -14,10 +14,11 @@ import (
 )
 
 type ClientConfig struct {
-	BasePkg     string `yaml:"base_pkg"`
-	ClientType  string `yaml:"client_type"`
-	WrapperType string `yaml:"wrapper_type"`
-	WrapperFile string `yaml:"wrapper_file"`
+	BasePkg      string   `yaml:"base_pkg"`
+	ClientType   string   `yaml:"client_type"`
+	WrapperType  string   `yaml:"wrapper_type"`
+	WrapperFile  string   `yaml:"wrapper_file"`
+	ExtraImports []string `yaml:"extra_imports"`
 }
 
 func LoadClientConfig(file string) (*ClientConfig, error) {
@@ -34,10 +35,11 @@ func LoadClientConfig(file string) (*ClientConfig, error) {
 }
 
 type MockConfig struct {
-	BasePkg     string `yaml:"base_pkg"`
-	ServiceType string `yaml:"service_type"`
-	MockType    string `yaml:"mock_type"`
-	MockFile    string `yaml:"mock_file"`
+	BasePkg      string   `yaml:"base_pkg"`
+	ServiceType  string   `yaml:"service_type"`
+	MockType     string   `yaml:"mock_type"`
+	MockFile     string   `yaml:"mock_file"`
+	ExtraImports []string `yaml:"extra_imports"`
 }
 
 func LoadMockConfig(file string) (*MockConfig, error) {

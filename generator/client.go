@@ -17,12 +17,14 @@ import (
 )
 
 func RunClientConfig(config *ClientConfig) (bool, error) {
-	return GenerateClientWrapper(config.BasePkg, config.ClientType, config.WrapperType, config.WrapperFile)
+	return GenerateClientWrapper(config.BasePkg, config.ClientType, config.WrapperType, config.WrapperFile, config.ExtraImports)
 }
 
-func GenerateClientWrapper(basePkg, clientType, wrapperType, wrapperFile string) (bool, error) {
+func GenerateClientWrapper(basePkg, clientType, wrapperType, wrapperFile string, extraImports []string) (bool, error) {
 	slog.Info("generating client wrapper...", slog.Any("basePkg", basePkg), slog.String("clientType", clientType), slog.String("wrapperType", wrapperType))
-	code, err := codegen.Generate(basePkg, clientType, wrapperType, &wrapperGenerator{})
+	code, err := codegen.Generate(basePkg, clientType, wrapperType, &wrapperGenerator{
+		extraImports: extraImports,
+	})
 	if err != nil {
 		return false, err
 	}
@@ -30,12 +32,14 @@ func GenerateClientWrapper(basePkg, clientType, wrapperType, wrapperFile string)
 }
 
 type wrapperGenerator struct {
+	extraImports []string
 }
 
 //go:embed client_preamble.txt
 var wrapperPreamble string
 
 func (g *wrapperGenerator) Preamble(out *strings.Builder, ctx *codegen.GeneratorContext) error {
+	extraImports := codegen.Imports(g.extraImports)
 	_, err := fmt.Fprintf(out, wrapperPreamble,
 		ctx.SrcTypeInfo.Name,
 		ctx.SrcTypeInfo.FullName,
@@ -44,7 +48,8 @@ func (g *wrapperGenerator) Preamble(out *strings.Builder, ctx *codegen.Generator
 		ctx.DstTypeInfo.Name,
 		ctx.DstTypeInfo.FullName,
 		ctx.DstTypeInfo.PkgName,
-		ctx.DstTypeInfo.PkgPath)
+		ctx.DstTypeInfo.PkgPath,
+		extraImports)
 	return err
 }
 
