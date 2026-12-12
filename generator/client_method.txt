@@ -1,4 +1,4 @@
-// See [%[3]s.%[9]s]
+// See [%[2]s.%[9]s]
 func (client *%[5]s) %[10]s {
 	retry := true
 	for {
@@ -14,7 +14,7 @@ func (client *%[5]s) %[10]s {
 		if err != nil {
 			return nil, err
 		}
-		return response, err
+		return response, nil
 	}
 }
 

@@ -97,7 +97,7 @@ func newClient(apiURL *url.URL, options ...ClientOption) (*Client, error) {
 	return client, nil
 }
 
-// See [api.GetUsersWithResponse]
+// See [api.ClientWithResponsesInterface.GetUsersWithResponse]
 func (client *Client) GetUsers(ctx context.Context, reqEditors ...api.RequestEditorFn) (*api.GetUsersResponse, error) {
 	retry := true
 	for {
@@ -113,7 +113,7 @@ func (client *Client) GetUsers(ctx context.Context, reqEditors ...api.RequestEdi
 		if err != nil {
 			return nil, err
 		}
-		return response, err
+		return response, nil
 	}
 }
 
