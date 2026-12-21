@@ -1,0 +1,3 @@
+
+// %[5]sInterface defines the API interface implemented by %[5]s.
+type %[5]sInterface interface {

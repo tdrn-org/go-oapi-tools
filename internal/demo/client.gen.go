@@ -149,3 +149,9 @@ func (client *Client) checkAPIResponse(httpResponse *http.Response, apiResponse 
 	}
 	return true, nil
 }
+
+// ClientInterface defines the API interface implemented by Client.
+type ClientInterface interface {
+	// See [api.ClientWithResponsesInterface.GetUsersWithResponse]
+	GetUsers(ctx context.Context, reqEditors ...api.RequestEditorFn) (*api.GetUsersResponse, error)
+}
