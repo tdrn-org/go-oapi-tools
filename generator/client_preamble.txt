@@ -25,7 +25,7 @@ var ErrAPIFailure = errors.New("API failure")
 type %[5]s struct {
 	apiURL     *url.URL
 	apiClient  %[2]s
-	httpClient *http.Client
+	httpClient %[3]s.HttpRequestDoer
 	logger     *slog.Logger
 	requestEditors []%[3]s.RequestEditorFn
 	retryHandler func(*http.Response, any) bool
@@ -47,7 +47,7 @@ func (f ClientOptionFunc) Apply(client *%[5]s) {
 
 // WithHttpClient sets a %[5]s instance's [http.Client] which is used
 // to access the REST API.
-func WithHttpClient(httpClient *http.Client) ClientOptionFunc {
+func WithHttpClient(httpClient %[3]s.HttpRequestDoer) ClientOptionFunc {
 	return func(client *%[5]s) {
 		client.httpClient = httpClient
 	}
