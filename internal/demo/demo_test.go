@@ -25,7 +25,7 @@ func TestClientAndMock(t *testing.T) {
 		server.APIURL(),
 		demo.WithHttpClient(http.DefaultClient),
 		demo.WithLogger(slog.Default()),
-		demo.WithRetryHandler(clientHandler.Retry),
+		demo.WithCheckAPIResponseHandler(clientHandler.CheckAPIResponse),
 		demo.WithRequestEditors(clientHandler.RequestEditor))
 	require.NoError(t, err)
 
@@ -57,9 +57,12 @@ type clientHandler struct {
 	Requests int
 }
 
-func (h *clientHandler) Retry(httpResponse *http.Response, apiResponse any) bool {
+func (h *clientHandler) CheckAPIResponse(httpResponse *http.Response, apiResponse any) (bool, error) {
+	if httpResponse.StatusCode == http.StatusOK {
+		return false, nil
+	}
 	h.Retries++
-	return false
+	return false, demo.ErrAPIFailure
 }
 
 func (h *clientHandler) RequestEditor(ctx context.Context, req *http.Request) error {
