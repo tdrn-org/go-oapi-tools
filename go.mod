@@ -7,7 +7,7 @@ toolchain go1.27.1
 require (
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/oapi-codegen/oapi-codegen/v2 v2.9.0
-	github.com/oapi-codegen/runtime v1.10.0
+	github.com/oapi-codegen/runtime v1.10.1
 	github.com/stretchr/testify v1.12.1
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/tools v0.54.0
