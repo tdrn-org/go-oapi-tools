@@ -134,15 +134,8 @@ func (client *Client) prepareRequest() api.RequestEditorFn {
 	}
 }
 
-func (client *Client) operationID() string {
-	pc, _, _, _ := runtime.Caller(3)
-	caller := runtime.FuncForPC(pc)
-	callerName := caller.Name()
-	return callerName[strings.LastIndex(callerName, ".")+1:]
-}
-
 func (client *Client) wrapSystemError(err error) error {
-	return fmt.Errorf("%w %s (cause: %w)", ErrClientFailure, client.operationID(), err)
+	return fmt.Errorf("%w %s (cause: %w)", ErrClientFailure, OperationID(3), err)
 }
 
 func (client *Client) checkAPIResponse(httpResponse *http.Response, apiResponse any) (bool, error) {
@@ -152,7 +145,18 @@ func (client *Client) checkAPIResponse(httpResponse *http.Response, apiResponse 
 	if 200 <= httpResponse.StatusCode && httpResponse.StatusCode < 300 {
 		return false, nil
 	}
-	return false, fmt.Errorf("%w %s (status: %s)", ErrAPIFailure, client.operationID(), httpResponse.Status)
+	return false, APIFailure(3, httpResponse.Status)
+}
+
+func APIFailure(skip int, status string) error {
+	return fmt.Errorf("%w %s (status: %s)", ErrAPIFailure, OperationID(skip), status)
+}
+
+func OperationID(skip int) string {
+	pc, _, _, _ := runtime.Caller(skip)
+	caller := runtime.FuncForPC(pc)
+	callerName := caller.Name()
+	return callerName[strings.LastIndex(callerName, ".")+1:]
 }
 
 // ClientInterface defines the API interface implemented by Client.
